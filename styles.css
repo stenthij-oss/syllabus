@@ -1,0 +1,97 @@
+body {
+	background-color: #223;
+	color: #ECF0F4;
+	font-family: monospace;
+	max-width: 800px;
+	margin: 10px auto 50px auto;
+	padding: 10px;
+}
+
+h2 {
+	color: #CBDCF6;
+}
+
+h3 {
+	color: #628AD4;
+	font-size: 1.2rem;
+}
+
+h5 {
+	margin-bottom: 0;
+	font-size: 0.85rem;
+}
+
+p, li, th, td, h4 {
+	font-size: 1rem;
+}
+
+hr {
+	border: none;
+	border-top: medium dotted #444450;
+	margin: 40px 0;
+}
+
+em {
+	font-style: normal;
+	font-weight: bold;
+	color: #ECF0F4;
+}
+
+table, th, td {
+	color: white;
+	text-align: left;
+	vertical-align: bottom;
+	table-layout: fixed;
+	width: 100%;
+}
+
+th {
+	padding-top: 10px;
+}
+
+td {
+	background-color: #84ADE8;
+	border-radius: 10px;
+	padding: 10px;
+}
+
+a {
+	color: #84ADE8;
+}
+
+button {
+	background-color: #628AD4;
+	border-radius: 5px;
+}
+
+div {
+	margin: 10px auto;
+	max-width: 800px;
+}
+
+
+/* class styles */
+.note {
+	color: gray;
+}
+
+
+.noclass {
+	background-color: gray;
+	color: black;
+}
+
+.week {
+	background-color: #ECF0F4;
+	border-radius: 10px;
+	box-shadow: 10px 10px #84ADE8;
+	color: black;
+	margin: -20px 0;
+	padding: 10px 40px;
+}
+
+/* style <hr> contained within class="week" */
+.week hr {
+	border-top: medium solid #223;
+	margin: 20px -40px;
+}
