@@ -1,6 +1,6 @@
 body {
-	background-color: #223;
-	color: #ECF0F4;
+	background-color: #5C94FC;
+	color: #223;
 	font-family: monospace;
 	max-width: 800px;
 	margin: 10px auto 50px auto;
@@ -8,7 +8,7 @@ body {
 }
 
 h2 {
-	color: #CBDCF6;
+	color: #223;
 }
 
 h3 {
@@ -34,11 +34,11 @@ hr {
 em {
 	font-style: normal;
 	font-weight: bold;
-	color: #ECF0F4;
+	color: #223;
 }
 
 table, th, td {
-	color: white;
+	color: #223;
 	text-align: left;
 	vertical-align: bottom;
 	table-layout: fixed;
@@ -56,7 +56,7 @@ td {
 }
 
 a {
-	color: #84ADE8;
+	color: #223;
 }
 
 button {
@@ -72,7 +72,7 @@ div {
 
 /* class styles */
 .note {
-	color: gray;
+	color: #223;
 }
 
 
