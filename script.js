@@ -51,26 +51,15 @@ var jsButton = document.getElementById("js");
 jsButton.style.backgroundColor = "lightgray";
 function addJS () {
 	jsQ = !jsQ;
-	var head = document.getElementsByTagName("head")[0];
-	if (jsQ) {
-		initSnow();
-		jsButton.style.backgroundColor = "#628AD4";
-	} else {
-		jsButton.style.backgroundColor = "lightgray";
-	};
+	jsButton.style.backgroundColor = jsQ ? "#628AD4" : "lightgray";
 
-	// show or clear the snowflakes
-	let flakes = document.getElementsByClassName("flake");
-	for (let i = 0; i < flakes.length; i++) {
-		let f = flakes[i];
-		if (jsQ) {
-			f.innerText = "•"
-		} else {
-			f.innerText = ""
-		};
+	if (jsQ) {
+		startClouds();
+	} else {
+		stopClouds();
 	}
 
-	// use jsQ to enable/disable the collapse feature defined below
+	// Keep the original weekly schedule toggle.
 	collapse();
 }
 
@@ -102,10 +91,11 @@ function collapse () {
 		// remove toggle symbol and un-collapse each week
 		for (var w of weeks) {
 			var heading = w.getElementsByTagName("h3")[0];
-			heading.innerText = heading.innerText.replace(/▼/i, "");
+			heading.innerText = heading.innerText.replace(/\s*[▲▼]\s*$/, "");
 			var div = w.getElementsByTagName("div")[0]
 			div.style.display = "block";
-			w.onclick = "";
+			w.onclick = null;
+			heading.style.cursor = "";
 		}
 
 		// show the manual table of contents
@@ -128,98 +118,181 @@ function show() {
 	}
 }
 
+// ---- Super Mario pixel clouds (p5.js, instance mode) ----
+const PIXEL_SIZE = 5;
+const FRAME_DURATION = 400; // milliseconds per original GIF frame
+const SCROLL_STEP = 3;      // source pixels per frame
+const WORLD_WIDTH = 512;
+const SOURCE_HEIGHT = 240;
+const FRAME_COUNT = 171;
 
+// . = transparent sky, K = black, W = white, B = blue
+const SMALL_CLOUD = [
+  "..............KKKK..............",
+  ".............KWWWWK.............",
+  "...........KKWWWWWWK............",
+  "..........KWWWWWWWWK.K..........",
+  "..........KWWWWWWWWWKWK.........",
+  "..........KWWWWWWBWWWWWK........",
+  ".........KWWWBBWWWBWWWWK........",
+  "........KWWWBWWWWWWWWWWK........",
+  ".....KKKWWWWWWWWWWWWWWWWKK......",
+  "....KWWWWWWWWWWWWWWWWWWWWWK.....",
+  "...KWWWWWWWWWWWWWWWWWWWWWWWK....",
+  "...WWWWWWWWWWWWWWWWWWWWWWWWK.K..",
+  ".KKWWWWWWWWWWWWWWWWWWWWWWWWWKWK.",
+  "KWWWWWWWWWWWWWWWWWWWWWWWWBWWWWWK",
+  "KWWWWWWWWWWWWWWWWWWWWWWWWWBWWWWK",
+  ".KWWWWWWWWWWWWWWWWWWWWWWWWWWWWWK",
+  "..KWWBWWWWWWWWWWWBWWWWWWWWWWWK..",
+  "...KWWBWWBWWWWWWBWWWWWWWWWWWWWK.",
+  "....KWWBBBBWWWBBBBWWWWBWWWWWWWWK",
+  "....KWWWWWBBBBBBWBBBBBWWWWWWWWW.",
+  ".....KKKWWWWBBWWWWBBBWWWWWWWWKK.",
+  "........KWWWWWWKWWWWWWWWKWWKK...",
+  ".........KKWWWK.KKWWWWKK.KK.....",
+  "...........KKK....KKKK.........."
+];
 
-// snowflake code downloaded from https://www.cssscript.com/minimalist-falling-snow-effect-with-pure-javascript-snow-js/#google_vignette
+const LARGE_CLOUD = [
+  "..............KKKK............KKKK............KKKK..............",
+  ".............KWWWWK..........KWWWWK..........KWWWWK.............",
+  "...........KKWWWWWWK.......KKWWWWWWK.......KKWWWWWWK............",
+  "..........KWWWWWWWWK.K....KWWWWWWWWK.K....KWWWWWWWWK.K..........",
+  "..........KWWWWWWWWWKWK...KWWWWWWWWWKWK...KWWWWWWWWWKWK.........",
+  "..........KWWWWWWBWWWWWK..KWWWWWWBWWWWWK..KWWWWWWBWWWWWK........",
+  ".........KWWWBBWWWBWWWWK.KWWWBBWWWBWWWWK.KWWWBBWWWBWWWWK........",
+  "........KWWWBWWWWWWWWWWKKWWWBWWWWWWWWWWKKWWWBWWWWWWWWWWK........",
+  ".....KKKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWKK......",
+  "....KWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWK.....",
+  "...KWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWK....",
+  "...WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWK.K..",
+  ".KKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWKWK.",
+  "KWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWBWWWWWK",
+  "KWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWBWWWWK",
+  ".KWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWK",
+  "..KWWBWWWWWWWWWWWBWWWWWWWWWWWWWWWBWWWWWWWWWWWWWWWBWWWWWWWWWWWK..",
+  "...KWWBWWBWWWWWWBWWWWWWWWBWWWWWWBWWWWWWWWBWWWWWWBWWWWWWWWWWWWWK.",
+  "....KWWBBBBWWWBBBBWWWWBWBBBWWWBBBBWWWWBWBBBWWWBBBBWWWWBWWWWWWWWK",
+  "....KWWWWWBBBBBBWBBBBBWWWWBBBBBBWBBBBBWWWWBBBBBBWBBBBBWWWWWWWWW.",
+  ".....KKKWWWWBBWWWWBBBWWWWWWWBBWWWWBBBWWWWWWWBBWWWWBBBWWWWWWWWKK.",
+  "........KWWWWWWKWWWWWWWWKWWWWWWKWWWWWWWWKWWWWWWKWWWWWWWWKWWKK...",
+  ".........KKWWWK.KKWWWWKK.KKWWWK.KKWWWWKK.KKWWWK.KKWWWWKK.KK.....",
+  "...........KKK....KKKK.....KKK....KKKK.....KKK....KKKK.........."
+];
 
-/*!
-// Snow.js - v0.0.3
-// kurisubrooks.com
-*/
+const CLOUD_COLORS = {
+  K: "#000000",
+  W: "#FFFFFF",
+  B: "#0084C6"
+};
 
-// Amount of Snowflakes
-var snowMax = 100;
+const clouds = [
+  { x: 21,  y: 37,  sprite: SMALL_CLOUD },
+  { x: 165, y: 69,  sprite: LARGE_CLOUD },
+  { x: 77,  y: 109, sprite: SMALL_CLOUD },
+  { x: 293, y: 179, sprite: SMALL_CLOUD },
+  { x: 365, y: 43,  sprite: SMALL_CLOUD },
+  { x: 405, y: 155, sprite: LARGE_CLOUD }
+];
 
-// Snowflake Colours
-var snowColor = ["#DDD", "#EEE"];
+let cloudSketch = null;
+let p5Loading = null;
+let previousIsolation = null;
 
-// Snow Entity
-var snowEntity = "&#x2022;";
-
-// Falling Velocity
-var snowSpeed = 0.75;
-
-// Minimum Flake Size
-var snowMinSize = 8;
-
-// Maximum Flake Size
-var snowMaxSize = 24;
-
-// Refresh Rate (in milliseconds)
-var snowRefresh = 50;
-
-// Additional Styles
-var snowStyles = "cursor: default; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; -o-user-select: none; user-select: none;";
-
-/*
-// End of Configuration
-// ----------------------------------------
-// Do not modify the code below this line
-*/
-
-var snow = [],
-	pos = [],
-	coords = [],
-	lefr = [],
-	marginBottom,
-	marginRight;
-
-function randomise(range) {
-	rand = Math.floor(range * Math.random());
-	return rand;
+// Load p5 only when JS is enabled. Reuse the library on later toggles.
+function loadP5() {
+  if (typeof window.p5 === "function") return Promise.resolve(window.p5);
+  if (!p5Loading) {
+    p5Loading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js";
+      script.onload = () => resolve(window.p5);
+      script.onerror = () => {
+        script.remove();
+        p5Loading = null;
+        reject(new Error("Could not load p5.js"));
+      };
+      document.body.appendChild(script);
+    });
+  }
+  return p5Loading;
 }
 
-function initSnow() {
-	var snowSize = snowMaxSize - snowMinSize;
-	marginBottom = document.body.scrollHeight - 5;
-	marginRight = window.screen.width;
+function startClouds() {
+  loadP5().then(P5 => {
+    // The button may have been turned off while p5 was loading.
+    if (!jsQ || cloudSketch) return;
 
-	for (i = 0; i <= snowMax; i++) {
-		coords[i] = 0;
-		lefr[i] = Math.random() * 15;
-		pos[i] = 0.03 + Math.random() / 10;
-		snow[i] = document.getElementById("flake" + i);
-		snow[i].style.fontFamily = "inherit";
-		snow[i].size = randomise(snowSize) + snowMinSize;
-		snow[i].style.fontSize = snow[i].size + "px";
-		snow[i].style.color = snowColor[randomise(snowColor.length)];
-		snow[i].style.zIndex = 1000;
-		snow[i].sink = snowSpeed * snow[i].size / 5;
-		snow[i].posX = randomise(marginRight - snow[i].size);
-		snow[i].posY = randomise(2 * marginBottom - marginBottom - 2 * snow[i].size);
-		snow[i].style.left = snow[i].posX + "px";
-		snow[i].style.top = snow[i].posY + "px";
-	}
+    // Keep the canvas above the body background and behind page content.
+    previousIsolation = document.body.style.isolation;
+    document.body.style.isolation = "isolate";
 
-	moveSnow();
+    cloudSketch = new P5(p => {
+      let startTime;
+
+      p.setup = function () {
+        p.pixelDensity(1);
+        const canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+        canvas.id("mario-clouds");
+        canvas.style("position", "fixed");
+        canvas.style("top", "0");
+        canvas.style("left", "0");
+        canvas.style("z-index", "-1");
+        canvas.style("pointer-events", "none");
+        canvas.elt.setAttribute("aria-hidden", "true");
+        p.noStroke();
+        p.noSmooth();
+        startTime = p.millis();
+      };
+
+      p.draw = function () {
+        p.clear(); // Sky/background color remains controlled by styles.css.
+        const frame = Math.floor((p.millis() - startTime) / FRAME_DURATION) % FRAME_COUNT;
+        const offset = frame * SCROLL_STEP;
+        const worldWidth = WORLD_WIDTH * PIXEL_SIZE;
+
+        for (const cloud of clouds) {
+          const x = ((cloud.x - offset) % WORLD_WIDTH + WORLD_WIDTH) % WORLD_WIDTH * PIXEL_SIZE;
+          const y = Math.max(0, Math.min(Math.floor(cloud.y / SOURCE_HEIGHT * p.height), p.height - 24 * PIXEL_SIZE));
+          const spriteWidth = cloud.sprite[0].length * PIXEL_SIZE;
+
+          for (let drawX = x - worldWidth; drawX < p.width; drawX += worldWidth) {
+            if (drawX + spriteWidth <= 0) continue;
+            drawPixelCloud(p, drawX, y, cloud.sprite);
+          }
+        }
+      };
+
+      p.windowResized = function () {
+        p.resizeCanvas(p.windowWidth, p.windowHeight);
+      };
+    }, document.body);
+  }).catch(error => {
+    console.error("Cloud animation:", error);
+    stopClouds();
+  });
 }
 
-function moveSnow() {
-	for (i = 0; i <= snowMax; i++) {
-		coords[i] += pos[i];
-		snow[i].posY += snow[i].sink;
-		snow[i].style.left = snow[i].posX + lefr[i] * Math.sin(coords[i]) + "px";
-		snow[i].style.top = snow[i].posY + "px";
-
-		if (snow[i].posY >= marginBottom - 2 * snow[i].size || parseInt(snow[i].style.left) > (marginRight - 3 * lefr[i])) {
-			snow[i].posX = randomise(marginRight - snow[i].size);
-			snow[i].posY = 0;
-		}
-	}
-
-	setTimeout("moveSnow()", snowRefresh);
+function stopClouds() {
+  if (cloudSketch) {
+    cloudSketch.remove();
+    cloudSketch = null;
+  }
+  if (previousIsolation !== null) {
+    document.body.style.isolation = previousIsolation;
+    previousIsolation = null;
+  }
 }
 
-for (i = 0; i <= snowMax; i++) {
-	document.write("<span class='flake' id='flake" + i + "' style='" + snowStyles + "position:absolute;top:-" + snowMaxSize + "'>" + snowEntity + "</span>");
+function drawPixelCloud(p, startX, startY, sprite) {
+  for (let row = 0; row < sprite.length; row++) {
+    for (let col = 0; col < sprite[row].length; col++) {
+      const pixel = sprite[row][col];
+      if (pixel === ".") continue;
+      p.fill(CLOUD_COLORS[pixel]);
+      p.rect(startX + col * PIXEL_SIZE, startY + row * PIXEL_SIZE,
+             PIXEL_SIZE, PIXEL_SIZE);
+    }
+  }
 }
